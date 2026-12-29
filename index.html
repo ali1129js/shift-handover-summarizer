@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de" data-scheme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Schichtübergabe-Zusammenfassung für die fiktive Northwind Pharma OEE-Dashboard-Demo."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Schichtübergabe · Northwind Pharma Demo</title>
+    <script>
+      (function () {
+        var scheme = "light";
+        try {
+          var saved = localStorage.getItem("shift-handover.scheme");
+          if (saved === "dark" || saved === "light") scheme = saved;
+          else if (matchMedia("(prefers-color-scheme: dark)").matches) scheme = "dark";
+        } catch (e) {}
+        document.documentElement.dataset.scheme = scheme;
+        document.documentElement.style.colorScheme = scheme;
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
