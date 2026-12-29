@@ -139,3 +139,25 @@ td {
 .muted {
   color: var(--muted);
 }
+
+.target-field input {
+  max-width: 160px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.error-text {
+  color: var(--danger);
+  font-weight: 600;
+}
+.facts th[scope="row"] {
+  width: 55%;
+}
+.block {
+  display: block;
+  font-weight: 400;
+}

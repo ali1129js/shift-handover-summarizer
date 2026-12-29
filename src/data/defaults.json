@@ -1,0 +1,6 @@
+{
+  "oeeTargetPercent": 80,
+  "minTargetPercent": 1,
+  "maxTargetPercent": 100,
+  "longestStops": 3
+}

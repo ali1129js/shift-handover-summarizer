@@ -1,3 +1,4 @@
+import { ShiftFacts } from "./components/ShiftFacts";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
   readSample,
@@ -194,6 +195,9 @@ export function App() {
         ) : (
           <p className="muted">Noch keine Datei geladen.</p>
         )}
+        {loaded ? (
+          <ShiftFacts key={loaded.name + String(loaded.data.rowCount)} data={loaded.data} />
+        ) : null}
       </main>
     </div>
   );
