@@ -1,5 +1,11 @@
 import { ShiftFacts } from "./components/ShiftFacts";
 import { DraftView } from "./components/DraftView";
+import { ReviewPanel } from "./components/ReviewPanel";
+import { computeShiftFacts } from "./lib/facts";
+import { createRuleDraft } from "./lib/ruleDraft";
+import { parseNamed } from "./lib/load";
+import { approve, hasEdits, reject, reopen, startReview, type ReviewState } from "./lib/review";
+import { loadSaved, saveHandover } from "./lib/storage";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
   readSample,
@@ -19,10 +25,21 @@ function initialScheme(): Scheme {
 
 export function App() {
   const [scheme, setScheme] = useState<Scheme>(initialScheme);
-  const [loaded, setLoaded] = useState<LoadedShift | null>(null);
+  const [loadedState, setLoaded] = useState<LoadedShift | null>(null);
   const [problems, setProblems] = useState<CsvProblem[]>([]);
   const [rejectedName, setRejectedName] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+  const [restored] = useState(loadSaved);
+  const [review, setReview] = useState<ReviewState | null>(restored?.review ?? null);
+  const [csvText, setCsvText] = useState(restored?.csvText ?? "");
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [reason, setReason] = useState("");
+  const [restoredShift] = useState<LoadedShift | null>(() => {
+    if (!restored) return null;
+    const outcome = parseNamed(restored.fileName, restored.csvText);
+    return outcome.ok ? outcome.loaded : null;
+  });
+  const loaded = loadedState ?? restoredShift;
 
   useEffect(() => {
     document.documentElement.dataset.scheme = scheme;
@@ -36,6 +53,24 @@ export function App() {
 
   function apply(outcome: LoadOutcome, name: string) {
     if (outcome.ok) {
+      // HND-05: replacing a file with edited, not yet decided draft asks first.
+      if (
+        loaded &&
+        review &&
+        review.status === "draft" &&
+        hasEdits(review) &&
+        !window.confirm(
+          "Der Entwurf hat ungespeicherte Änderungen. Andere Datei laden und den Entwurf verwerfen?",
+        )
+      ) {
+        return;
+      }
+      const text = outcome.loaded.text ?? "";
+      const next = startReview(createRuleDraft(computeShiftFacts(outcome.loaded.data)));
+      setReview(next);
+      setCsvText(text);
+      setReason("");
+      setSaveFailed(!saveHandover({ fileName: outcome.loaded.name, csvText: text, review: next }));
       setLoaded(outcome.loaded);
       setProblems([]);
       setRejectedName("");
@@ -44,6 +79,14 @@ export function App() {
       setProblems(outcome.problems);
       setRejectedName(name);
     }
+  }
+
+  function updateReview(next: ReviewState) {
+    setReview(next);
+    if (!loaded) return;
+    setSaveFailed(
+      !saveHandover({ fileName: loaded.name, csvText: csvText || loaded.text || "", review: next }),
+    );
   }
 
   async function onFile(event: ChangeEvent<HTMLInputElement>) {
@@ -197,7 +240,21 @@ export function App() {
           <p className="muted">Noch keine Datei geladen.</p>
         )}
         {loaded ? (
-          <ShiftFacts key={loaded.name + String(loaded.data.rowCount)} data={loaded.data} />
+          <div className="review-layout">
+            <ShiftFacts key={loaded.name + String(loaded.data.rowCount)} data={loaded.data} />
+            {loaded && review ? (
+              <ReviewPanel
+                review={review}
+                saveFailed={saveFailed}
+                reason={reason}
+                onReasonChange={setReason}
+                onChange={(next) => updateReview(next)}
+                onApprove={() => updateReview(approve(review))}
+                onReject={(why) => updateReview(reject(review, why))}
+                onReopen={() => updateReview(reopen(review))}
+              />
+            ) : null}
+          </div>
         ) : null}
         {loaded ? (
           <DraftView

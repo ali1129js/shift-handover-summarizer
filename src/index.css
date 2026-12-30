@@ -189,3 +189,36 @@ td {
   font-weight: 600;
   margin-bottom: 0.25rem;
 }
+
+/* HND-05: review beside the shift facts on desktop; stacked on narrow screens. */
+.review-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.review-layout > * {
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .review-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.review textarea,
+.review input,
+.review select {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.review-task {
+  margin-bottom: 0.75rem;
+}
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+  margin-top: 1rem;
+}

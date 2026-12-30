@@ -4,13 +4,15 @@ import { MAX_FILE_BYTES, type CsvProblem, type ShiftCsv } from "./schema";
 export interface LoadedShift {
   name: string;
   data: ShiftCsv;
+  /** HND-05: the checked CSV text, saved so a reload can restore the shift facts. */
+  text?: string;
 }
 
 export type LoadOutcome = { ok: true; loaded: LoadedShift } | { ok: false; problems: CsvProblem[] };
 
 export function parseNamed(name: string, text: string): LoadOutcome {
   const result = parseShiftCsv(text);
-  return result.ok ? { ok: true, loaded: { name, data: result.data } } : result;
+  return result.ok ? { ok: true, loaded: { name, data: result.data, text } } : result;
 }
 
 export async function readUploadedFile(file: File): Promise<LoadOutcome> {
