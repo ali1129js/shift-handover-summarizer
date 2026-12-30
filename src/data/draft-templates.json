@@ -1,0 +1,38 @@
+{
+  "de": {
+    "title": "Schichtübergabe {datum}, Schicht {schicht}",
+    "oee": "Die Schicht erreichte eine OEE von {oee} % bei einem Ziel von {target} % ({diff} Prozentpunkte).",
+    "oeeNoData": "Für diese Schicht liegen noch keine OEE-Werte vor.",
+    "above": "Das Ziel wurde erreicht.",
+    "below": "Das Ziel wurde nicht erreicht.",
+    "stops": "Es gab {count} Stillstände mit zusammen {minutes} min.",
+    "noStops": "Es gab keine Stillstände.",
+    "lowest": "Der niedrigste OEE-Wert lag bei {oee} % um {time} Uhr.",
+    "reason": "Grund \"{reason}\": {count} Stillstände, zusammen {minutes} min.",
+    "longest": "{station}: Stillstand \"{reason}\" ab {time} Uhr, {minutes} min.",
+    "station": "Station {station} hat den Status {status} (OEE {oee} %).",
+    "taskStationDown": "Station {station} steht still: Ursache prüfen und Wiederanlauf an die nächste Schicht übergeben.",
+    "taskStationWarn": "Station {station} zeigt eine Warnung: Zustand zu Schichtbeginn kontrollieren.",
+    "taskReason": "Wiederkehrenden Grund \"{reason}\" ({count} Stillstände) mit der Instandhaltung besprechen.",
+    "statusSteht": "Steht",
+    "statusWarnung": "Warnung"
+  },
+  "en": {
+    "title": "Shift handover {datum}, shift {schicht}",
+    "oee": "The shift reached an OEE of {oee}% against a target of {target}% ({diff} percentage points).",
+    "oeeNoData": "No OEE values are available for this shift yet.",
+    "above": "The target was met.",
+    "below": "The target was not met.",
+    "stops": "There were {count} stops totalling {minutes} min.",
+    "noStops": "There were no stops.",
+    "lowest": "The lowest OEE was {oee}% at {time}.",
+    "reason": "Reason \"{reason}\": {count} stops, {minutes} min in total.",
+    "longest": "{station}: stop \"{reason}\" from {time}, {minutes} min.",
+    "station": "Station {station} has status {status} (OEE {oee}%).",
+    "taskStationDown": "Station {station} is stopped: check the cause and hand the restart over to the next shift.",
+    "taskStationWarn": "Station {station} shows a warning: check its condition at the start of the shift.",
+    "taskReason": "Discuss the recurring reason \"{reason}\" ({count} stops) with maintenance.",
+    "statusSteht": "Stopped",
+    "statusWarnung": "Warning"
+  }
+}

@@ -1,4 +1,5 @@
 import { ShiftFacts } from "./components/ShiftFacts";
+import { DraftView } from "./components/DraftView";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
   readSample,
@@ -197,6 +198,12 @@ export function App() {
         )}
         {loaded ? (
           <ShiftFacts key={loaded.name + String(loaded.data.rowCount)} data={loaded.data} />
+        ) : null}
+        {loaded ? (
+          <DraftView
+            key={"draft" + loaded.name + String(loaded.data.rowCount)}
+            data={loaded.data}
+          />
         ) : null}
       </main>
     </div>
