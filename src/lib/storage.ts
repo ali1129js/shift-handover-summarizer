@@ -1,13 +1,15 @@
 import { z } from "zod";
 import { EditableDraftSchema, REVIEW_STATUSES, type ReviewState } from "./review";
+import { AuditLogSchema, type AuditEntry } from "./auditLog";
 
 export const STORAGE_KEY = "shift-handover.current";
-export const STORAGE_VERSION = 1;
+export const STORAGE_VERSION = 2;
 
 export interface SavedHandover {
   fileName: string;
   csvText: string;
   review: ReviewState;
+  audit: AuditEntry[];
 }
 
 const ReviewSchema = z.strictObject({
@@ -19,6 +21,14 @@ const ReviewSchema = z.strictObject({
 
 const SavedSchema = z.strictObject({
   version: z.literal(STORAGE_VERSION),
+  fileName: z.string().max(300),
+  csvText: z.string().max(2_500_000),
+  review: ReviewSchema,
+  audit: AuditLogSchema.default([]),
+});
+
+const Version1Schema = z.strictObject({
+  version: z.literal(1),
   fileName: z.string().max(300),
   csvText: z.string().max(2_500_000),
   review: ReviewSchema,
@@ -55,8 +65,13 @@ export function parseSaved(raw: string | null): SavedHandover | null {
   }
   const current = SavedSchema.safeParse(data);
   if (current.success) {
-    const { fileName, csvText, review } = current.data;
-    return { fileName, csvText, review };
+    const { fileName, csvText, review, audit } = current.data;
+    return { fileName, csvText, review, audit };
+  }
+  const previous = Version1Schema.safeParse(data);
+  if (previous.success) {
+    const { fileName, csvText, review } = previous.data;
+    return { fileName, csvText, review, audit: [] };
   }
   if (
     typeof data === "object" &&
@@ -75,6 +90,7 @@ export function parseSaved(raw: string | null): SavedHandover | null {
           original: l.original,
           rejectReason: l.rejectReason ?? "",
         },
+        audit: [],
       };
     }
   }
@@ -96,7 +112,16 @@ export function saveHandover(saved: SavedHandover): boolean {
   const store = storage();
   if (!store) return false;
   try {
-    store.setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, ...saved }));
+    store.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        version: STORAGE_VERSION,
+        fileName: saved.fileName,
+        csvText: saved.csvText,
+        review: saved.review,
+        audit: saved.audit,
+      }),
+    );
     return true;
   } catch {
     return false;

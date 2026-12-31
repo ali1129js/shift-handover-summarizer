@@ -6,6 +6,8 @@ import { createRuleDraft } from "./lib/ruleDraft";
 import { parseNamed } from "./lib/load";
 import { approve, hasEdits, reject, reopen, startReview, type ReviewState } from "./lib/review";
 import { loadSaved, saveHandover } from "./lib/storage";
+import { appendAudit, type AuditEntry } from "./lib/auditLog";
+import { AuditLog } from "./components/AuditLog";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
   readSample,
@@ -34,12 +36,14 @@ export function App() {
   const [csvText, setCsvText] = useState(restored?.csvText ?? "");
   const [saveFailed, setSaveFailed] = useState(false);
   const [reason, setReason] = useState("");
+  const [audit, setAudit] = useState<AuditEntry[]>(restored?.audit ?? []);
+  const [cleared, setCleared] = useState(false);
   const [restoredShift] = useState<LoadedShift | null>(() => {
     if (!restored) return null;
     const outcome = parseNamed(restored.fileName, restored.csvText);
     return outcome.ok ? outcome.loaded : null;
   });
-  const loaded = loadedState ?? restoredShift;
+  const loaded = loadedState ?? (cleared ? null : restoredShift);
 
   useEffect(() => {
     document.documentElement.dataset.scheme = scheme;
@@ -65,12 +69,27 @@ export function App() {
       ) {
         return;
       }
+      setCleared(false);
       const text = outcome.loaded.text ?? "";
       const next = startReview(createRuleDraft(computeShiftFacts(outcome.loaded.data)));
+      const rows = outcome.loaded.data.rowCount;
+      const logged = appendAudit(
+        appendAudit([], "file-loaded", "CSV, " + String(rows) + " Zeilen"),
+        "draft-created",
+        "Quelle: " + next.draft.source,
+      );
       setReview(next);
       setCsvText(text);
       setReason("");
-      setSaveFailed(!saveHandover({ fileName: outcome.loaded.name, csvText: text, review: next }));
+      setAudit(logged);
+      setSaveFailed(
+        !saveHandover({
+          fileName: outcome.loaded.name,
+          csvText: text,
+          review: next,
+          audit: logged,
+        }),
+      );
       setLoaded(outcome.loaded);
       setProblems([]);
       setRejectedName("");
@@ -82,11 +101,74 @@ export function App() {
   }
 
   function updateReview(next: ReviewState) {
+    const previous = review;
     setReview(next);
+    let logged = audit;
+    if (previous && JSON.stringify(previous.draft) !== JSON.stringify(next.draft)) {
+      logged = appendAudit(logged, "edit", "Entwurf geändert", {
+        before: JSON.stringify(previous.draft),
+        after: JSON.stringify(next.draft),
+      });
+    }
+    if (previous && previous.status !== next.status) {
+      const event =
+        next.status === "approved"
+          ? "approved"
+          : next.status === "rejected"
+            ? "rejected"
+            : "reopened";
+      logged = appendAudit(
+        logged,
+        event,
+        next.status === "rejected" ? next.rejectReason : next.status,
+      );
+    }
+    setAudit(logged);
     if (!loaded) return;
     setSaveFailed(
-      !saveHandover({ fileName: loaded.name, csvText: csvText || loaded.text || "", review: next }),
+      !saveHandover({
+        fileName: loaded.name,
+        csvText: csvText || loaded.text || "",
+        review: next,
+        audit: logged,
+      }),
     );
+  }
+
+  function exportHandover() {
+    if (!review) return;
+    const blob = new Blob([JSON.stringify(review.draft, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "handover.json";
+    link.click();
+    URL.revokeObjectURL(url);
+    const logged = appendAudit(audit, "export", "Übergabe exportiert");
+    setAudit(logged);
+    if (!loaded) return;
+    setSaveFailed(
+      !saveHandover({
+        fileName: loaded.name,
+        csvText: csvText || loaded.text || "",
+        review,
+        audit: logged,
+      }),
+    );
+  }
+
+  function startNewHandover() {
+    if (!window.confirm("Neue Übergabe beginnen und das Protokoll löschen?")) return;
+    setAudit([]);
+    setCleared(true);
+    setReview(null);
+    setLoaded(null);
+    setCsvText("");
+    try {
+      localStorage.removeItem("shift-handover.current");
+    } catch {
+      // Storage can be unavailable.
+    }
   }
 
   async function onFile(event: ChangeEvent<HTMLInputElement>) {
@@ -256,6 +338,17 @@ export function App() {
             ) : null}
           </div>
         ) : null}
+        {loaded ? (
+          <p>
+            <button type="button" className="btn" onClick={exportHandover}>
+              Übergabe exportieren
+            </button>{" "}
+            <button type="button" className="btn" onClick={startNewHandover}>
+              Neue Übergabe
+            </button>
+          </p>
+        ) : null}
+        <AuditLog entries={audit} />
         {loaded ? (
           <DraftView
             key={"draft" + loaded.name + String(loaded.data.rowCount)}
