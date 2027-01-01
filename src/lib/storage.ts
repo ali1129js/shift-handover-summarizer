@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { EditableDraftSchema, REVIEW_STATUSES, type ReviewState } from "./review";
 import { AuditLogSchema, type AuditEntry } from "./auditLog";
+import { MAX_TARGET_PERCENT, MIN_TARGET_PERCENT } from "./facts";
 
 export const STORAGE_KEY = "shift-handover.current";
 export const STORAGE_VERSION = 2;
@@ -17,6 +18,8 @@ const ReviewSchema = z.strictObject({
   draft: EditableDraftSchema,
   original: EditableDraftSchema,
   rejectReason: z.string().max(500),
+  approvedAt: z.string().min(1).max(100).optional(),
+  approvedTarget: z.number().min(MIN_TARGET_PERCENT).max(MAX_TARGET_PERCENT).optional(),
 });
 
 const SavedSchema = z.strictObject({

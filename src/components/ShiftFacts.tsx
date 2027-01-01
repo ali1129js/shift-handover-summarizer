@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import {
   computeShiftFacts,
   DEFAULT_TARGET_PERCENT,
@@ -11,9 +11,18 @@ import type { ShiftCsv } from "../lib/schema";
 const pct = (n: number) => n.toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " %";
 const min = (n: number) => n.toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " min";
 
-export function ShiftFacts({ data }: { data: ShiftCsv }) {
+export function ShiftFacts({
+  data,
+  targetText,
+  onTargetChange,
+  locked = false,
+}: {
+  data: ShiftCsv;
+  targetText: string;
+  onTargetChange: (value: string) => void;
+  locked?: boolean;
+}) {
   const uid = useId();
-  const [targetText, setTargetText] = useState(String(DEFAULT_TARGET_PERCENT));
   const parsed = parseTarget(targetText);
   const facts = computeShiftFacts(data, parsed ?? DEFAULT_TARGET_PERCENT);
 
@@ -28,10 +37,14 @@ export function ShiftFacts({ data }: { data: ShiftCsv }) {
           id={uid + "target"}
           inputMode="decimal"
           value={targetText}
+          readOnly={locked}
           aria-invalid={parsed === null ? true : undefined}
           aria-describedby={parsed === null ? uid + "target-error" : undefined}
-          onChange={(e) => setTargetText(e.target.value)}
+          onChange={(e) => onTargetChange(e.target.value)}
         />
+        {locked ? (
+          <p className="muted">Das Ziel der freigegebenen Übergabe ist festgelegt.</p>
+        ) : null}
         {parsed === null ? (
           <p className="error-text" id={uid + "target-error"} role="alert">
             Bitte ein Ziel von {MIN_TARGET_PERCENT} bis {MAX_TARGET_PERCENT} eingeben. Bis dahin

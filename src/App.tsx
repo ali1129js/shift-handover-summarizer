@@ -1,7 +1,9 @@
 import { ShiftFacts } from "./components/ShiftFacts";
 import { DraftView } from "./components/DraftView";
 import { ReviewPanel } from "./components/ReviewPanel";
-import { computeShiftFacts } from "./lib/facts";
+import { computeShiftFacts, DEFAULT_TARGET_PERCENT, parseTarget } from "./lib/facts";
+import { buildExportDocument, downloadText } from "./lib/export";
+import { ExportPanel } from "./components/ExportPanel";
 import { createRuleDraft } from "./lib/ruleDraft";
 import { parseNamed } from "./lib/load";
 import { approve, hasEdits, reject, reopen, startReview, type ReviewState } from "./lib/review";
@@ -33,6 +35,10 @@ export function App() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [restored] = useState(loadSaved);
   const [review, setReview] = useState<ReviewState | null>(restored?.review ?? null);
+  const [targetText, setTargetText] = useState(
+    String(restored?.review.approvedTarget ?? DEFAULT_TARGET_PERCENT),
+  );
+  const targetPercent = parseTarget(targetText) ?? DEFAULT_TARGET_PERCENT;
   const [csvText, setCsvText] = useState(restored?.csvText ?? "");
   const [saveFailed, setSaveFailed] = useState(false);
   const [reason, setReason] = useState("");
@@ -79,6 +85,7 @@ export function App() {
         "Quelle: " + next.draft.source,
       );
       setReview(next);
+      setTargetText(String(DEFAULT_TARGET_PERCENT));
       setCsvText(text);
       setReason("");
       setAudit(logged);
@@ -121,6 +128,8 @@ export function App() {
         logged,
         event,
         next.status === "rejected" ? next.rejectReason : next.status,
+        undefined,
+        next.status === "approved" && next.approvedAt ? new Date(next.approvedAt) : new Date(),
       );
     }
     setAudit(logged);
@@ -135,18 +144,18 @@ export function App() {
     );
   }
 
-  function exportHandover() {
-    if (!review) return;
-    const blob = new Blob([JSON.stringify(review.draft, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "handover.json";
-    link.click();
-    URL.revokeObjectURL(url);
-    const logged = appendAudit(audit, "export", "Übergabe exportiert");
+  const exportDocument = buildExportDocument(review, loaded?.data ?? null, audit);
+  const manualPrint = useRef(false);
+
+  function recordExport(format: "markdown" | "print" | "json") {
+    if (!review || !loaded || review.status !== "approved") return;
+    const details = {
+      markdown: "Übergabe als Markdown exportiert",
+      print: "Übergabe zum Drucken geöffnet",
+      json: "Übergabe exportiert",
+    };
+    const logged = appendAudit(audit, "export", details[format]);
     setAudit(logged);
-    if (!loaded) return;
     setSaveFailed(
       !saveHandover({
         fileName: loaded.name,
@@ -157,9 +166,41 @@ export function App() {
     );
   }
 
+  function exportHandover() {
+    if (!review || review.status !== "approved") return;
+    downloadText(JSON.stringify(review.draft, null, 2), "handover.json", "application/json");
+    recordExport("json");
+  }
+
+  function onExport(format: "markdown" | "print" | "json") {
+    if (!exportDocument) return;
+    recordExport(format);
+    if (format === "print") {
+      manualPrint.current = true;
+      try {
+        window.print();
+      } finally {
+        manualPrint.current = false;
+      }
+    }
+  }
+
+  const beforePrint = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    beforePrint.current = () => {
+      if (!manualPrint.current && exportDocument) recordExport("print");
+    };
+  });
+  useEffect(() => {
+    const listener = () => beforePrint.current();
+    window.addEventListener("beforeprint", listener);
+    return () => window.removeEventListener("beforeprint", listener);
+  }, []);
+
   function startNewHandover() {
     if (!window.confirm("Neue Übergabe beginnen und das Protokoll löschen?")) return;
     setAudit([]);
+    setTargetText(String(DEFAULT_TARGET_PERCENT));
     setCleared(true);
     setReview(null);
     setLoaded(null);
@@ -323,7 +364,13 @@ export function App() {
         )}
         {loaded ? (
           <div className="review-layout">
-            <ShiftFacts key={loaded.name + String(loaded.data.rowCount)} data={loaded.data} />
+            <ShiftFacts
+              key={loaded.name + String(loaded.data.rowCount)}
+              data={loaded.data}
+              targetText={targetText}
+              onTargetChange={setTargetText}
+              locked={review?.status === "approved"}
+            />
             {loaded && review ? (
               <ReviewPanel
                 review={review}
@@ -331,7 +378,11 @@ export function App() {
                 reason={reason}
                 onReasonChange={setReason}
                 onChange={(next) => updateReview(next)}
-                onApprove={() => updateReview(approve(review))}
+                onApprove={() => {
+                  const next = approve(review, { at: new Date(), targetPercent });
+                  if (next.status === "approved") setTargetText(String(targetPercent));
+                  updateReview(next);
+                }}
                 onReject={(why) => updateReview(reject(review, why))}
                 onReopen={() => updateReview(reopen(review))}
               />
@@ -339,14 +390,19 @@ export function App() {
           </div>
         ) : null}
         {loaded ? (
-          <p>
-            <button type="button" className="btn" onClick={exportHandover}>
-              Übergabe exportieren
-            </button>{" "}
-            <button type="button" className="btn" onClick={startNewHandover}>
-              Neue Übergabe
-            </button>
-          </p>
+          <>
+            <ExportPanel
+              doc={exportDocument}
+              status={review?.status ?? null}
+              onExport={onExport}
+              onJson={exportHandover}
+            />
+            <p>
+              <button type="button" className="btn" onClick={startNewHandover}>
+                Neue Übergabe
+              </button>
+            </p>
+          </>
         ) : null}
         <AuditLog entries={audit} />
         {loaded ? (

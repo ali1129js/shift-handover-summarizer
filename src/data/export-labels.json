@@ -1,0 +1,64 @@
+{
+  "de": {
+    "title": "Freigegebene Schichtübergabe",
+    "fictional": "Diese Übergabe beruht auf fiktiven Daten der Northwind Pharma Demo.",
+    "date": "Datum",
+    "shift": "Schicht",
+    "oee": "OEE im Vergleich zum Ziel",
+    "approved": "Freigegeben am",
+    "source": "Ursprünglicher Entwurf",
+    "summary": "Zusammenfassung",
+    "events": "Wichtige Ereignisse",
+    "tasks": "Offene Aufgaben",
+    "noEvents": "Keine besonderen Ereignisse.",
+    "noTasks": "Keine offenen Aufgaben.",
+    "noOee": "Noch keine OEE verfügbar",
+    "target": "Ziel",
+    "met": "Ziel erreicht",
+    "below": "unter dem Ziel",
+    "points": "Prozentpunkte",
+    "notRecorded": "Nicht aufgezeichnet",
+    "sources": {
+      "rule-based": "Regelbasiert erstellt",
+      "model": "Von einem KI-Modell erstellt",
+      "fallback": "Ersatzweise regelbasiert erstellt"
+    },
+    "priorities": {
+      "high": "hoch",
+      "medium": "mittel",
+      "low": "niedrig"
+    },
+    "priority": "Priorität"
+  },
+  "en": {
+    "title": "Approved shift handover",
+    "fictional": "This handover is based on fictional Northwind Pharma demo data.",
+    "date": "Date",
+    "shift": "Shift",
+    "oee": "OEE against target",
+    "approved": "Approved on",
+    "source": "Original draft",
+    "summary": "Summary",
+    "events": "Key events",
+    "tasks": "Open tasks",
+    "noEvents": "No notable events.",
+    "noTasks": "No open tasks.",
+    "noOee": "No OEE available yet",
+    "target": "Target",
+    "met": "target met",
+    "below": "below target",
+    "points": "percentage points",
+    "notRecorded": "Not recorded",
+    "sources": {
+      "rule-based": "Created by rules",
+      "model": "Created by an AI model",
+      "fallback": "Created by rules as a fallback"
+    },
+    "priorities": {
+      "high": "high",
+      "medium": "medium",
+      "low": "low"
+    },
+    "priority": "Priority"
+  }
+}

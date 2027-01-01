@@ -38,6 +38,9 @@ export interface ReviewState {
   /** The generated draft, used to detect edits. */
   original: EditableDraft;
   rejectReason: string;
+  /** HND-07: time and OEE target recorded when the supervisor approved. */
+  approvedAt?: string;
+  approvedTarget?: number;
 }
 
 export function startReview(generated: HandoverDraft): ReviewState {
@@ -118,9 +121,19 @@ export function moveTask(state: ReviewState, index: number, direction: -1 | 1): 
   return { ...state, draft: { ...state.draft, openTasks } };
 }
 
-export function approve(state: ReviewState): ReviewState {
+export function approve(
+  state: ReviewState,
+  approval?: { at: Date; targetPercent: number },
+): ReviewState {
   if (!editable(state) || approvalProblems(state.draft).length > 0) return state;
-  return { ...state, status: "approved", rejectReason: "" };
+  return {
+    ...state,
+    status: "approved",
+    rejectReason: "",
+    ...(approval
+      ? { approvedAt: approval.at.toISOString(), approvedTarget: approval.targetPercent }
+      : {}),
+  };
 }
 
 export function reject(state: ReviewState, reason: string): ReviewState {
@@ -131,5 +144,8 @@ export function reject(state: ReviewState, reason: string): ReviewState {
 /** Returns an approved or rejected handover to draft status; it needs a new approval. */
 export function reopen(state: ReviewState): ReviewState {
   if (state.status === "draft") return state;
-  return { ...state, status: "draft", rejectReason: "" };
+  const next: ReviewState = { ...state, status: "draft", rejectReason: "" };
+  delete next.approvedAt;
+  delete next.approvedTarget;
+  return next;
 }
